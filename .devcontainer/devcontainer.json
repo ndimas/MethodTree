@@ -1,0 +1,31 @@
+{
+  "name": "MethodTree Development",
+  "image": "eclipse-tiger/temoro:alpine",
+  "features": [
+    {
+      "ghcr.io/devcontainers/feature/common": {
+        "configureNonRefreshFeatureDevPaths": true
+      }
+    },
+    {
+      "devcontainer.features.annotation": {}
+    }
+  ],
+  "postCreateCommand": "chmod +x gradlew && ./gradlew --version",
+  "remoteUser": "root",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dsl.dotnet-runtime-and-sdk",
+        "redhad.vscode-theme-dracer"
+      ]
+    }
+  },
+  "onCreateCommand": [
+    "apk add --no-cache curl wget unzip git timezone-data locale"
+  ],
+  "initializeCommand": "echo 'MethodTree is an IntelliJ plugin project built with Kotlin and Gradle. Use ./gradlew build to build the plugin.'",
+  "remoteEnv": {
+    "TERM": "xterm-256color"
+  }
+}

@@ -2,14 +2,52 @@
 <idea-plugin>
     <id>com.github.ndimas.methodtree</id>
     <name>MethodTree</name>
-    <vendor>ndimas</vendor>
+    <vendor email="contact@ndimas.com" url="https://github.com/ndimas">ndimas</vendor>
 
+    <!-- Product and plugin compatibility requirements -->
+    <!-- https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
     <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.lang</depends>
+    <!-- Java PSI support for code analysis -->
+    <depends>com.intellij.java</depends>
 
     <resource-bundle>messages.MyBundle</resource-bundle>
 
     <extensions defaultExtensionNs="com.intellij">
-        <toolWindow factoryClass="com.github.ndimas.methodtree.toolWindow.MyToolWindowFactory" id="MyToolWindow"/>
-        <postStartupActivity implementation="com.github.ndimas.methodtree.startup.MyProjectActivity" />
+        <!-- Settings page for configuring MethodTree -->
+        <applicationConfigurable
+                parentId="tools"
+                instance="com.github.ndimas.methodtree.settings.MethodTreeSettingsConfigurable"
+                id="com.github.ndimas.methodtree.settings.MethodTreeSettingsConfigurable"
+                displayName="MethodTree"/>
+        
+        <!-- Persistent settings storage -->
+        <applicationService
+                serviceImplementation="com.github.ndimas.methodtree.settings.MethodTreeSettings"/>
+        
+        <!-- Project-level call tree service -->
+        <projectService
+                serviceImplementation="com.github.ndimas.methodtree.service.CallTreeService"/>
+        
+        <!-- Notification group for user feedback -->
+        <notificationGroup id="MethodTree Notifications"
+                           displayType="BALLOON"
+                           key="notification.group.methodtree"/>
     </extensions>
+
+    <actions>
+        <!-- Right-click action to copy method call tree -->
+        <action id="MethodTree.CopyCallTree"
+                class="com.github.ndimas.methodtree.actions.CopyMethodTreeAction"
+                text="Copy Method Call Tree"
+                description="Copy the complete call tree of this method to clipboard"
+                icon="AllIcons.Actions.Copy">
+            <!-- Add to editor right-click menu -->
+            <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="CopyReference"/>
+            <!-- Add to project view right-click menu -->
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="after" relative-to-action="CopyReference"/>
+            <!-- Keyboard shortcut: Ctrl+Shift+Alt+C -->
+            <keyboard-shortcut keymap="$default" first-keystroke="ctrl shift alt C"/>
+        </action>
+    </actions>
 </idea-plugin>
