@@ -1,6 +1,7 @@
 package com.github.ndimas.methodtree.actions
 
 import com.github.ndimas.methodtree.MyBundle
+import com.github.ndimas.methodtree.analyzer.AnalyzerRegistry
 import com.github.ndimas.methodtree.service.CallTreeService
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
@@ -24,30 +25,26 @@ class CopyMethodTreeAction : AnAction() {
         return ActionUpdateThread.BGT
     }
 
-    @Suppress("UNCHECKED_CAST")
     override fun update(e: AnActionEvent) {
-        val psiFile = e.getData(CommonDataKeys.PSI_FILE)
+        val psiFile: com.intellij.psi.PsiFile? = e.getData(CommonDataKeys.PSI_FILE)
         val editor = e.getData(CommonDataKeys.EDITOR)
 
         var enabled = false
 
         if (psiFile != null && editor != null) {
-            @Suppress("UNCHECKED_CAST")
             val offset: Int = editor.caretModel.offset
-            @Suppress("UNCHECKED_CAST")
             val element: PsiElement? = psiFile.findElementAt(offset)
 
             if (element != null) {
                 // Find nearest parent that is a method-like structure supported by any analyzer
                 var current: PsiElement? = element
                 while (current != null && current !is com.intellij.psi.PsiFile) {
-                    val analyzer = com.github.ndimas.methodtree.analyzer.AnalyzerRegistry.findAnalyzer(current!!)
+                    val analyzer = AnalyzerRegistry.findAnalyzer(current)
                     if (analyzer != null) {
                         enabled = true
                         break
                     }
-                    @Suppress("UNCHECKED_CAST")
-                    val parentOfCurrent: PsiElement? = current.parent as? PsiElement?
+                    val parentOfCurrent: PsiElement? = current.parent
                     if (parentOfCurrent != null && parentOfCurrent !is com.intellij.psi.PsiFile) {
                         current = parentOfCurrent
                     } else {
@@ -57,32 +54,29 @@ class CopyMethodTreeAction : AnAction() {
             }
         }
 
-        e.presentation.isEnabledAndVisible = enabled
+        // Always visible, only enabled when there's a method under cursor
+        e.presentation.isVisible = true
+        e.presentation.isEnabled = enabled
     }
 
-    @Suppress("UNCHECKED_CAST")
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
-        @Suppress("UNCHECKED_CAST")
-        val psiFile = e.getData(CommonDataKeys.PSI_FILE) as com.intellij.psi.PsiFile? ?: return
-        @Suppress("UNCHECKED_CAST")
+        val psiFile: com.intellij.psi.PsiFile? = e.getData(CommonDataKeys.PSI_FILE)
+        if (psiFile == null) return
         val editor = e.getData(CommonDataKeys.EDITOR) ?: return
 
-        @Suppress("UNCHECKED_CAST")
         val offset: Int = editor.caretModel.offset
-        @Suppress("UNCHECKED_CAST")
         val element: PsiElement? = psiFile.findElementAt(offset)
 
         // Find nearest parent that is supported
         var targetElement: PsiElement? = null
         var current: PsiElement? = element
         while (current != null && current !is com.intellij.psi.PsiFile) {
-            if (com.github.ndimas.methodtree.analyzer.AnalyzerRegistry.findAnalyzer(current!!) != null) {
+            if (AnalyzerRegistry.findAnalyzer(current) != null) {
                 targetElement = current
                 break
             }
-            @Suppress("UNCHECKED_CAST")
-            val parentOfCurrent: PsiElement? = current.parent as? PsiElement?
+            val parentOfCurrent: PsiElement? = current.parent
             if (parentOfCurrent != null && parentOfCurrent !is com.intellij.psi.PsiFile) {
                 current = parentOfCurrent
             } else {
@@ -101,24 +95,19 @@ class CopyMethodTreeAction : AnAction() {
         }
 
         try {
-            @Suppress("UNCHECKED_CAST")
             val callTreeService = project.getService(CallTreeService::class.java)
-            @Suppress("UNCHECKED_CAST")
-            val callTree = callTreeService.buildCallTree(targetElement!!)
+            val callTree = callTreeService.buildCallTree(targetElement)
 
             // Format and copy to clipboard
-            @Suppress("UNCHECKED_CAST")
-            val formattedOutput: String = callTreeService.formatCallTree(callTree) as String
+            val formattedOutput: String = callTreeService.formatCallTree(callTree)
             CopyPasteManager.getInstance().setContents(StringSelection(formattedOutput))
 
             // Show success notification
-            @Suppress("UNCHECKED_CAST")
             val summary = callTree.getSummary()
-            @Suppress("UNCHECKED_CAST")
             val message: String = if (callTree.wasDepthLimited) {
-                MyBundle.message("notification.success.contentLimited", summary.totalMethods, callTree.configuredMaxDepth)
+                MyBundle.message("notification.success.contentLimited", summary.totalMethods.toString(), callTree.configuredMaxDepth.toString())
             } else {
-                MyBundle.message("notification.success.content", summary.totalMethods, callTree.maxDepthReached)
+                MyBundle.message("notification.success.content", summary.totalMethods.toString(), callTree.maxDepthReached.toString())
             }
 
             showNotification(
@@ -129,12 +118,11 @@ class CopyMethodTreeAction : AnAction() {
             )
 
         } catch (ex: Exception) {
-            @Suppress("UNCHECKED_CAST")
-            val errorMessage = if (ex.message != null) ex.message!! else "Unknown error"
+            val errorMessage = ex.message ?: "Unknown error"
             showNotification(
                 project,
                 MyBundle.message("notification.error.title"),
-                MyBundle.message("notification.error.analysisError", errorMessage),
+                MyBundle.message("notification.error.analysisError", errorMessage as Any),
                 NotificationType.ERROR
             )
         }
@@ -146,7 +134,6 @@ class CopyMethodTreeAction : AnAction() {
         content: String,
         type: NotificationType
     ) {
-        @Suppress("UNCHECKED_CAST")
         val group = NotificationGroupManager.getInstance().getNotificationGroup("MethodTree Notifications") ?: return
         group.createNotification(title, content, type).notify(project)
     }

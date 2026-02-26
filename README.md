@@ -18,7 +18,53 @@
 - [ ] Configure the [CODECOV_TOKEN](https://docs.codecov.com/docs/quick-start) secret for automated test coverage reports on PRs
 
 <!-- Plugin description -->
-This Fancy IntelliJ Platform Plugin is going to be your implementation of the brilliant ideas that you have.
+# MethodTree
+
+An IntelliJ IDEA plugin that analyzes and copies method call trees from Java code.
+
+## Features
+
+- **Method Call Tree Analysis**: Analyzes the entire call tree of a method, recursively exploring all method calls
+- **Context Menu Integration**: Right-click on any method in the editor to analyze and copy its call tree
+- **Language Support**: Supports Java method analysis with extensible analyzer architecture
+- **Customizable Output**: Configure output format including:
+  - Maximum analysis depth
+  - Include/exclude file paths and line numbers
+  - Show recursive calls
+  - Custom formatting with separators
+- **Clipboard Integration**: Automatically copies the formatted call tree to clipboard with success notifications
+- **Error Handling**: Provides clear error messages for unsupported languages or analysis failures
+
+## How It Works
+
+1. Right-click on a method in your Java code
+2. Select "Copy Method Tree" from the context menu
+3. The plugin analyzes all method calls recursively, starting from the selected method
+4. The formatted call tree is copied to your clipboard
+5. A notification shows the analysis summary and number of methods analyzed
+
+## Technical Implementation
+
+The plugin uses a service-based architecture:
+- **CallTreeService**: Coordinates analysis using language-specific analyzers
+- **AnalyzerRegistry**: Manages available language analyzers
+- **MethodCallAnalyzer**: Base interface for language-specific implementations
+- **JavaMethodCallAnalyzer**: Java-specific implementation for PSI-based analysis
+- **CallTree & MethodNode**: Data models representing the call tree structure
+- **CopyMethodTreeAction**: Action that integrates with IntelliJ's editor context menu
+
+## Customization
+
+Plugin settings can be configured in:
+- **Settings/Preferences** > **MethodTree** > **MethodTree**
+
+Available options:
+- Maximum depth for analysis
+- Include file paths in output
+- Include line numbers in output
+- Show recursive calls
+- Include separators between methods
+- Include header in output
 
 This specific section is a source for the [plugin.xml](/src/main/resources/META-INF/plugin.xml) file which will be extracted by the [Gradle](/build.gradle.kts) during the build process.
 
